@@ -1,0 +1,22 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Generated audio & previews
+outputs/
+
+# Downloaded IPA dictionaries (run scripts/download_ipa_dicts.py to fetch)
+data/*.txt
+
+# Environment & IDE files
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

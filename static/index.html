@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Text to MP3 &amp; IPA Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="page-bg"></div>
+  <main class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Text to MP3 &amp; IPA Studio</h1>
+          <p class="subtitle">Tạo đồng thời 2 cặp giọng đọc bản xứ &amp; phiên âm IPA: Anh-Mỹ (en-US) và Anh-Anh (en-GB)</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="card input-card">
+      <div class="card-header">
+        <label for="text-input" class="section-label">Văn bản tiếng Anh</label>
+        <div class="input-actions">
+          <button type="button" id="sample-btn" class="btn-ghost btn-sm">Dán câu mẫu</button>
+          <button type="button" id="clear-btn" class="btn-ghost btn-sm">Xóa</button>
+        </div>
+      </div>
+
+      <textarea
+        id="text-input"
+        rows="4"
+        maxlength="5000"
+        placeholder="Nhập câu hoặc đoạn văn tiếng Anh cần đọc và phiên âm IPA..."
+      ></textarea>
+
+      <div class="text-meta">
+        <span id="word-counter">0 từ</span>
+        <span id="char-counter">0 / 5000 ký tự</span>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-group">
+          <label for="voice-us-select" class="control-label">🇺🇸 Giọng Anh-Mỹ (en-US)</label>
+          <div class="voice-row">
+            <select id="voice-us-select" class="select-input"></select>
+            <button type="button" id="preview-us-btn" class="btn-preview" title="Nghe thử giọng Anh-Mỹ">
+              <span class="preview-label">🔊 Nghe thử</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="voice-gb-select" class="control-label">🇬🇧 Giọng Anh-Anh (en-GB)</label>
+          <div class="voice-row">
+            <select id="voice-gb-select" class="select-input"></select>
+            <button type="button" id="preview-gb-btn" class="btn-preview" title="Nghe thử giọng Anh-Anh">
+              <span class="preview-label">🔊 Nghe thử</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="control-group control-group-full">
+          <span class="control-label">Tốc độ đọc (áp dụng cho cả 2 giọng)</span>
+          <div class="speed-pills" role="group" aria-label="Chọn tốc độ đọc">
+            <button type="button" class="pill-btn" data-speed="0.5">0.5x</button>
+            <button type="button" class="pill-btn" data-speed="0.75">0.75x</button>
+            <button type="button" class="pill-btn active" data-speed="1">1.0x</button>
+            <button type="button" class="pill-btn" data-speed="1.25">1.25x</button>
+            <button type="button" class="pill-btn" data-speed="1.5">1.5x</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="submit-row">
+        <button type="button" id="generate-btn" class="btn-primary">
+          <span class="spinner hidden" id="btn-spinner"></span>
+          <span id="btn-text">Tạo cả 2 cặp (US &amp; UK)</span>
+        </button>
+        <span class="hint">Phím tắt: <kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+      </div>
+
+      <div id="error-box" class="alert-error hidden" role="alert"></div>
+    </section>
+
+    <section id="result-card" class="card result-card hidden">
+      <div class="card-header">
+        <h2 class="section-label">Kết quả (2 cặp IPA + MP3)</h2>
+        <div class="result-header-actions">
+          <span id="result-badge" class="badge">US &amp; UK • 1.0x</span>
+          <button type="button" id="copy-both-btn" class="btn-secondary btn-sm">Copy cả 2 IPA</button>
+        </div>
+      </div>
+
+      <div class="result-block original-block">
+        <div class="block-label">Câu gốc</div>
+        <p id="result-text" class="original-text"></p>
+      </div>
+
+      <div class="pairs-grid">
+        <!-- Pair 1: US -->
+        <article class="pair-card pair-us">
+          <div class="pair-header">
+            <div class="pair-title">🇺🇸 Anh-Mỹ (en-US)</div>
+            <span id="voice-label-us" class="pair-voice-badge">Ava</span>
+          </div>
+
+          <div class="ipa-block">
+            <div class="ipa-header">
+              <div class="block-label">Phiên âm IPA (US)</div>
+              <button type="button" id="copy-ipa-us-btn" class="btn-secondary btn-sm">Copy</button>
+            </div>
+            <pre id="result-ipa-us" class="ipa-text"></pre>
+            <div id="missing-words-us" class="missing-note hidden"></div>
+          </div>
+
+          <div class="audio-block">
+            <div class="block-label">Âm thanh MP3 (US)</div>
+            <div class="audio-row">
+              <audio id="audio-player-us" controls preload="auto"></audio>
+              <a id="download-btn-us" class="btn-download" href="#" download>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" x2="12" y1="15" y2="3"/>
+                </svg>
+                Tải MP3 (US)
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Pair 2: UK -->
+        <article class="pair-card pair-uk">
+          <div class="pair-header">
+            <div class="pair-title">🇬🇧 Anh-Anh (en-GB)</div>
+            <span id="voice-label-uk" class="pair-voice-badge">Sonia</span>
+          </div>
+
+          <div class="ipa-block">
+            <div class="ipa-header">
+              <div class="block-label">Phiên âm IPA (UK)</div>
+              <button type="button" id="copy-ipa-uk-btn" class="btn-secondary btn-sm">Copy</button>
+            </div>
+            <pre id="result-ipa-uk" class="ipa-text"></pre>
+            <div id="missing-words-uk" class="missing-note hidden"></div>
+          </div>
+
+          <div class="audio-block">
+            <div class="block-label">Âm thanh MP3 (UK)</div>
+            <div class="audio-row">
+              <audio id="audio-player-uk" controls preload="auto"></audio>
+              <a id="download-btn-uk" class="btn-download" href="#" download>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" x2="12" y1="15" y2="3"/>
+                </svg>
+                Tải MP3 (UK)
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <audio id="preview-audio" class="hidden" preload="none"></audio>
+  <script src="/static/app.js"></script>
+</body>
+</html>
