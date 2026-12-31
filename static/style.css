@@ -551,6 +551,24 @@ kbd {
   flex: 1;
 }
 
+.pair-original-wrap {
+  margin-bottom: 10px;
+}
+
+.pair-original {
+  margin: 0;
+  font-size: 1.04rem;
+  line-height: 1.55;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.ipa-divider {
+  height: 1px;
+  background: var(--card-border);
+  margin: 10px 0 12px;
+}
+
 .ipa-header {
   display: flex;
   align-items: center;

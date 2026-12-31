@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/static/style.css?v=2.2" />
+  <link rel="stylesheet" href="/static/style.css?v=2.3" />
 </head>
 <body>
   <div class="page-bg"></div>
@@ -110,11 +110,6 @@
         </div>
       </div>
 
-      <div class="result-block original-block">
-        <div class="block-label">Câu gốc</div>
-        <p id="result-text" class="original-text"></p>
-      </div>
-
       <div class="pairs-grid">
         <!-- Pair 1: US -->
         <article class="pair-card pair-us">
@@ -124,6 +119,11 @@
           </div>
 
           <div class="ipa-block">
+            <div class="pair-original-wrap">
+              <div class="block-label">Câu gốc</div>
+              <p id="result-text-us" class="pair-original"></p>
+            </div>
+            <div class="ipa-divider"></div>
             <div class="ipa-header">
               <div class="block-label">Phiên âm IPA (US)</div>
               <button type="button" id="copy-ipa-us-btn" class="btn-secondary btn-sm">Copy</button>
@@ -157,6 +157,11 @@
           </div>
 
           <div class="ipa-block">
+            <div class="pair-original-wrap">
+              <div class="block-label">Câu gốc</div>
+              <p id="result-text-uk" class="pair-original"></p>
+            </div>
+            <div class="ipa-divider"></div>
             <div class="ipa-header">
               <div class="block-label">Phiên âm IPA (UK)</div>
               <button type="button" id="copy-ipa-uk-btn" class="btn-secondary btn-sm">Copy</button>
@@ -188,6 +193,6 @@
   <div id="word-tooltip" class="word-tooltip hidden" role="tooltip"></div>
   <audio id="preview-audio" class="hidden" preload="none"></audio>
   <audio id="word-audio" class="hidden" preload="none"></audio>
-  <script src="/static/app.js?v=2.2"></script>
+  <script src="/static/app.js?v=2.3"></script>
 </body>
 </html>

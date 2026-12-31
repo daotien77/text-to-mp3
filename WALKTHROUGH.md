@@ -92,6 +92,19 @@ Câu mẫu: `A brief threat made the squad spread out along the street.`
 
 ---
 
+## Phiên bản v2.3 – Hiển thị Câu gốc ngay trên mỗi IPA
+**Mục tiêu:** Bỏ khung câu gốc dùng chung ở đầu và đặt **Câu gốc** nằm ngay phía trên mỗi khung phiên âm IPA (trong cả 2 card Anh-Mỹ và Anh-Anh) để dễ nhìn và đối chiếu trực tiếp.
+
+### Thay đổi chính
+- `static/index.html`: Bỏ `#result-text` dùng chung; thêm `#result-text-us` và `#result-text-uk` kèm đường kẻ mảnh `.ipa-divider` ngay trên từng khung IPA; nâng cache-busting lên `?v=2.3`.
+- `static/style.css`: Thêm style `.pair-original-wrap`, `.pair-original`, và `.ipa-divider`.
+- `static/app.js`: Cập nhật gán `data.text` cho cả `resultTextUs` và `resultTextUk`.
+
+### Kết quả kiểm thử v2.3
+- Live server (`http://127.0.0.1:8000`) xác nhận phục vụ đúng `?v=2.3`, có `result-text-us`, `result-text-uk`, `.pair-original`, `.ipa-divider`, và giữ nguyên `renderInteractiveIpa`.
+
+---
+
 ## Ghi chú môi trường
 - Python `3.14.7`, Node.js `v24.21.0`, Git `2.49.0.windows.1`.
 - Thư mục `.venv/`, `outputs/`, `__pycache__/`, và `data/*.txt` được bỏ qua trong `.gitignore` để repository gọn nhẹ.

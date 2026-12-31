@@ -28,7 +28,8 @@ const errorBox = document.getElementById("error-box");
 
 const resultCard = document.getElementById("result-card");
 const resultBadge = document.getElementById("result-badge");
-const resultText = document.getElementById("result-text");
+const resultTextUs = document.getElementById("result-text-us");
+const resultTextUk = document.getElementById("result-text-uk");
 const copyBothBtn = document.getElementById("copy-both-btn");
 
 const voiceLabelUs = document.getElementById("voice-label-us");
@@ -298,7 +299,8 @@ async function handleGenerate() {
     const cacheBust = Date.now();
 
     resultBadge.textContent = `US & UK • ${data.speed}x`;
-    resultText.textContent = data.text;
+    resultTextUs.textContent = data.text;
+    resultTextUk.textContent = data.text;
 
     voiceLabelUs.textContent = getShortVoiceName(us.voice);
     renderInteractiveIpa(resultIpaUs, us.lines, us.ipa, us.voice, "en-US", data.speed);
