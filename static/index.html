@@ -100,6 +100,11 @@
       <div class="card-header">
         <h2 class="section-label">Kết quả (2 cặp IPA + MP3)</h2>
         <div class="result-header-actions">
+          <label class="toggle-switch" title="Tự động phát âm riêng từng từ khi rê chuột dừng ~0.3 giây">
+            <input type="checkbox" id="hover-autoplay-toggle" />
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">Tự đọc khi rê chuột</span>
+          </label>
           <span id="result-badge" class="badge">US &amp; UK • 1.0x</span>
           <button type="button" id="copy-both-btn" class="btn-secondary btn-sm">Copy cả 2 IPA</button>
         </div>
@@ -123,7 +128,8 @@
               <div class="block-label">Phiên âm IPA (US)</div>
               <button type="button" id="copy-ipa-us-btn" class="btn-secondary btn-sm">Copy</button>
             </div>
-            <pre id="result-ipa-us" class="ipa-text"></pre>
+            <div id="result-ipa-us" class="ipa-text ipa-interactive" role="region" aria-label="Phiên âm IPA Anh-Mỹ"></div>
+            <div class="ipa-tip">Rê chuột vào từng từ để xem từ gốc • Nhấn để nghe phát âm riêng (US)</div>
             <div id="missing-words-us" class="missing-note hidden"></div>
           </div>
 
@@ -155,7 +161,8 @@
               <div class="block-label">Phiên âm IPA (UK)</div>
               <button type="button" id="copy-ipa-uk-btn" class="btn-secondary btn-sm">Copy</button>
             </div>
-            <pre id="result-ipa-uk" class="ipa-text"></pre>
+            <div id="result-ipa-uk" class="ipa-text ipa-interactive" role="region" aria-label="Phiên âm IPA Anh-Anh"></div>
+            <div class="ipa-tip">Rê chuột vào từng từ để xem từ gốc • Nhấn để nghe phát âm riêng (UK)</div>
             <div id="missing-words-uk" class="missing-note hidden"></div>
           </div>
 
@@ -178,7 +185,9 @@
     </section>
   </main>
 
+  <div id="word-tooltip" class="word-tooltip hidden" role="tooltip"></div>
   <audio id="preview-audio" class="hidden" preload="none"></audio>
+  <audio id="word-audio" class="hidden" preload="none"></audio>
   <script src="/static/app.js"></script>
 </body>
 </html>

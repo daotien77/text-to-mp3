@@ -18,6 +18,7 @@ from services.tts_service import (
     VOICE_CATALOG,
     synthesize_mp3,
     synthesize_preview_mp3,
+    synthesize_word_mp3,
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -70,6 +71,30 @@ async def preview_voice(
     return FileResponse(preview_path, media_type="audio/mpeg")
 
 
+@app.get("/api/word-audio")
+async def word_audio(
+    word: str = Query(..., min_length=1, max_length=64),
+    voice: str = Query(..., min_length=1),
+    speed: float = Query(default=1.0, ge=0.5, le=1.75),
+) -> FileResponse:
+    if voice not in ALLOWED_VOICES:
+        raise HTTPException(status_code=400, detail="Giọng đọc không hợp lệ.")
+
+    cleaned = word.strip()
+    if not cleaned or not any(ch.isalpha() for ch in cleaned):
+        raise HTTPException(status_code=400, detail="Từ không hợp lệ.")
+
+    try:
+        audio_path = await synthesize_word_mp3(word=cleaned, voice=voice, speed=speed)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Không thể tạo âm thanh cho từ '{cleaned}'. ({exc})",
+        ) from exc
+
+    return FileResponse(audio_path, media_type="audio/mpeg")
+
+
 @app.post("/api/generate")
 async def generate(req: GenerateRequest) -> dict:
     cleaned_text = req.text.strip()
@@ -108,6 +133,7 @@ async def generate(req: GenerateRequest) -> dict:
                 "label": "Anh-Mỹ (en-US)",
                 "voice": selected_us,
                 "ipa": ipa_us["ipa"],
+                "lines": ipa_us["lines"],
                 "missing_words": ipa_us["missing_words"],
                 "filename": audio_us_path.name,
                 "audio_url": f"/api/audio/{audio_us_path.name}",
@@ -117,6 +143,7 @@ async def generate(req: GenerateRequest) -> dict:
                 "label": "Anh-Anh (en-GB)",
                 "voice": selected_gb,
                 "ipa": ipa_gb["ipa"],
+                "lines": ipa_gb["lines"],
                 "missing_words": ipa_gb["missing_words"],
                 "filename": audio_gb_path.name,
                 "audio_url": f"/api/audio/{audio_gb_path.name}",

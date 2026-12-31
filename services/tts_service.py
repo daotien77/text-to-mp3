@@ -15,6 +15,7 @@ Accent = Literal["en-US", "en-GB"]
 ROOT_DIR = Path(__file__).resolve().parent.parent
 OUTPUTS_DIR = ROOT_DIR / "outputs"
 PREVIEWS_DIR = OUTPUTS_DIR / "previews"
+WORDS_DIR = OUTPUTS_DIR / "words"
 MAX_CACHED_FILES = 50
 
 PREVIEW_TEXT: Dict[Accent, str] = {
@@ -119,3 +120,25 @@ async def synthesize_preview_mp3(
     )
     await communicate.save(str(preview_path))
     return preview_path
+
+
+async def synthesize_word_mp3(
+    word: str,
+    voice: str,
+    speed: float = 1.0,
+) -> Path:
+    """Generate (or return cached) single-word MP3 for interactive IPA playback."""
+    WORDS_DIR.mkdir(parents=True, exist_ok=True)
+    cleaned = word.strip()
+    rate = speed_to_rate(speed)
+    accent_tag = "uk" if voice.startswith("en-GB") else "us"
+    slug = _slugify(cleaned, max_len=24)
+    digest = hashlib.sha1(f"{cleaned.lower()}|{voice}|{rate}".encode("utf-8")).hexdigest()[:8]
+    word_path = WORDS_DIR / f"word-{slug}-{accent_tag}-{digest}.mp3"
+
+    if word_path.exists() and word_path.stat().st_size > 0:
+        return word_path
+
+    communicate = edge_tts.Communicate(text=cleaned, voice=voice, rate=rate)
+    await communicate.save(str(word_path))
+    return word_path

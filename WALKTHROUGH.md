@@ -69,6 +69,29 @@ Câu mẫu: `A brief threat made the squad spread out along the street.`
 
 ---
 
+## Phiên bản v2.2 – Tương tác từng từ trên phiên âm IPA (Tooltip & Nghe phát âm riêng)
+**Mục tiêu:** Rê chuột vào từng từ phiên âm IPA để xem từ tiếng Anh gốc + phiên âm riêng, và nhấn (hoặc bật công tắc tự đọc) để nghe phát âm riêng từng từ theo đúng giọng US/UK đang chọn.
+
+### Thay đổi chính
+- `services/ipa_service.py`: Cập nhật `_transcribe_line()` và `text_to_ipa()` trả thêm danh sách token có cấu trúc (`lines`: `word` kèm `ipa` và `found`, `space`, `punct`, `number`).
+- `services/tts_service.py`: Thêm `synthesize_word_mp3()` cache file MP3 từng từ đơn tại `outputs/words/`.
+- `app.py`: Thêm endpoint `GET /api/word-audio?word=...&voice=...&speed=...` và trả thêm `lines` cho cả 2 cặp US/UK trong `POST /api/generate`.
+- `static/index.html`, `static/style.css`, `static/app.js`:
+  - Render từng từ IPA dạng `<button class="ipa-word">` kèm hiệu ứng highlight khi hover/phát âm (từ chưa có trong từ điển gạch chân chấm vàng).
+  - Thêm floating tooltip `#word-tooltip` hiển thị từ gốc, `/IPA/` riêng và gợi ý nhấn để nghe.
+  - Thêm công tắc **Tự đọc khi rê chuột** (mặc định tắt, có độ trễ 300 ms).
+  - Giữ nguyên **Copy** và **Copy cả 2 IPA** xuất chuỗi text IPA sạch.
+
+### Kết quả kiểm thử v2.2
+| Kiểm tra | Kết quả |
+|---|---|
+| `POST /api/generate` (`lines` khớp `word_count`) | `200 OK`, `US_WORD_COUNT_MATCH: True` |
+| `GET /api/word-audio?word=squad&voice=en-US-AvaNeural&speed=1.0` (lần đầu) | `200 OK`, `audio/mpeg`, `11,232 bytes`, `553 ms` |
+| `GET /api/word-audio?word=squad&voice=en-US-AvaNeural&speed=1.0` (cache) | `200 OK`, `11,232 bytes`, **`10 ms`** |
+| `GET /api/word-audio?word=squad&voice=en-GB-SoniaNeural&speed=1.0` | `200 OK`, `audio/mpeg`, `11,232 bytes` |
+
+---
+
 ## Ghi chú môi trường
 - Python `3.14.7`, Node.js `v24.21.0`, Git `2.49.0.windows.1`.
 - Thư mục `.venv/`, `outputs/`, `__pycache__/`, và `data/*.txt` được bỏ qua trong `.gitignore` để repository gọn nhẹ.

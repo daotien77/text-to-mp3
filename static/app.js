@@ -17,6 +17,9 @@ const voiceGbSelect = document.getElementById("voice-gb-select");
 const previewUsBtn = document.getElementById("preview-us-btn");
 const previewGbBtn = document.getElementById("preview-gb-btn");
 const previewAudio = document.getElementById("preview-audio");
+const wordAudio = document.getElementById("word-audio");
+const wordTooltip = document.getElementById("word-tooltip");
+const hoverAutoplayToggle = document.getElementById("hover-autoplay-toggle");
 const speedButtons = document.querySelectorAll(".pill-btn");
 const generateBtn = document.getElementById("generate-btn");
 const btnSpinner = document.getElementById("btn-spinner");
@@ -120,6 +123,148 @@ async function copyText(text, btn, defaultLabel) {
   }
 }
 
+let activeWordBtn = null;
+let hoverTimer = null;
+
+function clearWordPlaying() {
+  if (activeWordBtn) {
+    activeWordBtn.classList.remove("playing");
+    activeWordBtn = null;
+  }
+}
+
+function showWordTooltip(btn, word, ipa, accent) {
+  wordTooltip.classList.toggle("accent-uk", accent === "en-GB");
+  wordTooltip.innerHTML = "";
+
+  const wEl = document.createElement("div");
+  wEl.className = "tooltip-word";
+  wEl.textContent = word;
+
+  const ipaEl = document.createElement("div");
+  ipaEl.className = "tooltip-ipa";
+  ipaEl.textContent = `/${ipa}/`;
+
+  const hintEl = document.createElement("div");
+  hintEl.className = "tooltip-hint";
+  hintEl.textContent = accent === "en-GB" ? "🔊 Nhấn để nghe (UK)" : "🔊 Nhấn để nghe (US)";
+
+  wordTooltip.appendChild(wEl);
+  wordTooltip.appendChild(ipaEl);
+  wordTooltip.appendChild(hintEl);
+  wordTooltip.classList.remove("hidden");
+
+  const rect = btn.getBoundingClientRect();
+  const tipRect = wordTooltip.getBoundingClientRect();
+  let left = rect.left + rect.width / 2;
+  const minLeft = tipRect.width / 2 + 8;
+  const maxLeft = window.innerWidth - tipRect.width / 2 - 8;
+  left = Math.max(minLeft, Math.min(maxLeft, left));
+  const top = Math.max(tipRect.height + 10, rect.top - 10);
+
+  wordTooltip.style.left = `${left}px`;
+  wordTooltip.style.top = `${top}px`;
+}
+
+function hideWordTooltip() {
+  wordTooltip.classList.add("hidden");
+  if (hoverTimer) {
+    clearTimeout(hoverTimer);
+    hoverTimer = null;
+  }
+}
+
+async function playWordAudio(word, voiceId, speed, btn) {
+  hideError();
+  stopPreview();
+  wordAudio.pause();
+  wordAudio.currentTime = 0;
+  clearWordPlaying();
+
+  activeWordBtn = btn;
+  btn.classList.add("playing");
+
+  try {
+    const url = `/api/word-audio?word=${encodeURIComponent(word)}&voice=${encodeURIComponent(voiceId)}&speed=${encodeURIComponent(speed)}`;
+    wordAudio.src = url;
+    await wordAudio.play();
+  } catch {
+    clearWordPlaying();
+  }
+}
+
+wordAudio.addEventListener("ended", clearWordPlaying);
+wordAudio.addEventListener("error", clearWordPlaying);
+window.addEventListener("scroll", hideWordTooltip, { passive: true });
+
+function renderInteractiveIpa(containerEl, lines, fallbackText, voiceId, accent, speed) {
+  containerEl.innerHTML = "";
+  if (!lines || !Array.isArray(lines) || lines.length === 0) {
+    containerEl.textContent = fallbackText;
+    return;
+  }
+
+  for (const tokens of lines) {
+    const lineEl = document.createElement("div");
+    lineEl.className = "ipa-line";
+
+    if (!tokens || tokens.length === 0) {
+      lineEl.innerHTML = "&nbsp;";
+      containerEl.appendChild(lineEl);
+      continue;
+    }
+
+    const openSlash = document.createElement("span");
+    openSlash.className = "ipa-slash";
+    openSlash.textContent = "/";
+    lineEl.appendChild(openSlash);
+
+    for (const tok of tokens) {
+      if (tok.type === "word") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ipa-word";
+        btn.dataset.found = String(tok.found);
+        btn.textContent = tok.ipa;
+        btn.setAttribute("aria-label", `${tok.word}: /${tok.ipa}/`);
+
+        btn.addEventListener("mouseenter", () => {
+          showWordTooltip(btn, tok.word, tok.ipa, accent);
+          if (hoverAutoplayToggle.checked) {
+            if (hoverTimer) clearTimeout(hoverTimer);
+            hoverTimer = setTimeout(() => {
+              playWordAudio(tok.word, voiceId, speed, btn);
+            }, 300);
+          }
+        });
+        btn.addEventListener("focus", () => showWordTooltip(btn, tok.word, tok.ipa, accent));
+        btn.addEventListener("mouseleave", hideWordTooltip);
+        btn.addEventListener("blur", hideWordTooltip);
+        btn.addEventListener("click", () => {
+          if (hoverTimer) {
+            clearTimeout(hoverTimer);
+            hoverTimer = null;
+          }
+          playWordAudio(tok.word, voiceId, speed, btn);
+        });
+
+        lineEl.appendChild(btn);
+      } else if (tok.type === "space") {
+        lineEl.appendChild(document.createTextNode(" "));
+      } else {
+        lineEl.appendChild(document.createTextNode(tok.text));
+      }
+    }
+
+    const closeSlash = document.createElement("span");
+    closeSlash.className = "ipa-slash";
+    closeSlash.textContent = "/";
+    lineEl.appendChild(closeSlash);
+
+    containerEl.appendChild(lineEl);
+  }
+}
+
 async function handleGenerate() {
   hideError();
   const text = textInput.value.trim();
@@ -156,14 +301,14 @@ async function handleGenerate() {
     resultText.textContent = data.text;
 
     voiceLabelUs.textContent = getShortVoiceName(us.voice);
-    resultIpaUs.textContent = us.ipa;
+    renderInteractiveIpa(resultIpaUs, us.lines, us.ipa, us.voice, "en-US", data.speed);
     renderMissing(missingWordsUs, us.missing_words);
     audioPlayerUs.src = `${us.audio_url}?t=${cacheBust}`;
     downloadBtnUs.href = `${us.audio_url}?download=1`;
     downloadBtnUs.setAttribute("download", us.filename);
 
     voiceLabelUk.textContent = getShortVoiceName(uk.voice);
-    resultIpaUk.textContent = uk.ipa;
+    renderInteractiveIpa(resultIpaUk, uk.lines, uk.ipa, uk.voice, "en-GB", data.speed);
     renderMissing(missingWordsUk, uk.missing_words);
     audioPlayerUk.src = `${uk.audio_url}?t=${cacheBust}`;
     downloadBtnUk.href = `${uk.audio_url}?download=1`;
@@ -282,11 +427,13 @@ textInput.addEventListener("keydown", (e) => {
 generateBtn.addEventListener("click", handleGenerate);
 
 copyIpaUsBtn.addEventListener("click", () => {
-  copyText(resultIpaUs.textContent.trim(), copyIpaUsBtn, "Copy");
+  if (!state.lastResult) return;
+  copyText(state.lastResult.pairs["en-US"].ipa, copyIpaUsBtn, "Copy");
 });
 
 copyIpaUkBtn.addEventListener("click", () => {
-  copyText(resultIpaUk.textContent.trim(), copyIpaUkBtn, "Copy");
+  if (!state.lastResult) return;
+  copyText(state.lastResult.pairs["en-GB"].ipa, copyIpaUkBtn, "Copy");
 });
 
 copyBothBtn.addEventListener("click", () => {

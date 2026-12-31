@@ -142,33 +142,47 @@ def _transcribe_word(word: str, accent: Accent) -> Tuple[str, bool]:
     return word.lower(), False
 
 
-def _transcribe_line(line: str, accent: Accent) -> Tuple[str, int, List[str]]:
+def _transcribe_line(line: str, accent: Accent) -> Tuple[str, List[Dict[str, object]], int, List[str]]:
     tokens = _TOKEN_RE.findall(line)
     out: List[str] = []
+    structured: List[Dict[str, object]] = []
     word_count = 0
     missing: List[str] = []
 
     for tok in tokens:
         if tok.isspace():
-            out.append(" ")
+            if structured and structured[-1]["type"] != "space":
+                out.append(" ")
+                structured.append({"type": "space", "text": " "})
             continue
         if _WORD_RE.match(tok):
             word_count += 1
             ipa, found = _transcribe_word(tok, accent)
             out.append(ipa)
+            structured.append({
+                "type": "word",
+                "word": tok,
+                "ipa": ipa,
+                "found": found,
+            })
             if not found and tok not in missing:
                 missing.append(tok)
         elif tok.isdigit():
             out.append(tok)
+            structured.append({"type": "number", "text": tok})
         else:
             # Remove quote/bracket wrappers; keep gentle pauses like commas/periods if present
             cleaned = "".join(ch for ch in tok if ch not in _STRIP_PUNCT)
             if cleaned in {".", ",", "!", "?", ";", ":"}:
-                if cleaned in {".", "!", "?"}:
-                    # Omit trailing period/exclamation/question inside slash transcription if at end
-                    out.append(cleaned)
-                else:
-                    out.append(cleaned)
+                # Remove space right before punctuation
+                if structured and structured[-1]["type"] == "space":
+                    structured.pop()
+                out.append(cleaned)
+                structured.append({"type": "punct", "text": cleaned})
+
+    # Trim trailing spaces
+    while structured and structured[-1]["type"] == "space":
+        structured.pop()
 
     text_out = "".join(out)
     text_out = re.sub(r"\s+", " ", text_out).strip()
@@ -176,17 +190,20 @@ def _transcribe_line(line: str, accent: Accent) -> Tuple[str, int, List[str]]:
     # Remove single trailing period to match clean IPA style (/ə briːf ... striːt/)
     if text_out.endswith(".") and text_out.count(".") == 1:
         text_out = text_out[:-1].strip()
+        if structured and structured[-1]["type"] == "punct" and structured[-1]["text"] == ".":
+            structured.pop()
 
     if not text_out:
-        return "", word_count, missing
+        return "", [], word_count, missing
 
-    return f"/{text_out}/", word_count, missing
+    return f"/{text_out}/", structured, word_count, missing
 
 
 def text_to_ipa(text: str, accent: Accent = "en-US") -> Dict[str, object]:
     """Convert English sentence or paragraph text to IPA transcription."""
     lines = text.strip().splitlines()
     ipa_lines: List[str] = []
+    token_lines: List[List[Dict[str, object]]] = []
     total_words = 0
     missing_words: List[str] = []
 
@@ -194,9 +211,11 @@ def text_to_ipa(text: str, accent: Accent = "en-US") -> Dict[str, object]:
         stripped = line.strip()
         if not stripped:
             ipa_lines.append("")
+            token_lines.append([])
             continue
-        ipa_line, count, missing = _transcribe_line(stripped, accent)
+        ipa_line, line_tokens, count, missing = _transcribe_line(stripped, accent)
         ipa_lines.append(ipa_line)
+        token_lines.append(line_tokens)
         total_words += count
         for w in missing:
             if w not in missing_words:
@@ -204,6 +223,7 @@ def text_to_ipa(text: str, accent: Accent = "en-US") -> Dict[str, object]:
 
     return {
         "ipa": "\n".join(ipa_lines),
+        "lines": token_lines,
         "word_count": total_words,
         "missing_words": missing_words,
     }
